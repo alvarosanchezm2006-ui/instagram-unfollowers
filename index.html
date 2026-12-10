@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instagram Unfollowers & Analyzer — @aalvaromariin_</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">IG</div>
+        <div>
+          <h1>Instagram Unfollowers Analyzer</h1>
+          <p class="subtitle">Detecta quién no te sigue y quién te dejó de seguir · Para cualquier cuenta · 100% local</p>
+        </div>
+      </div>
+      <div class="profile-badge" id="activeProfileBadge">
+        <span class="dot"></span>
+        <span id="badgeUsername">@aalvaromariin_</span>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- 1. Selector / entrada de cualquier perfil -->
+      <section class="card profile-card">
+        <div class="card-header">
+          <div>
+            <h2>1. Introduce tu Instagram (o el de cualquier persona)</h2>
+            <p class="muted">
+              Cuenta principal configurada: <strong>@aalvaromariin_</strong>. Cualquier persona puede pegar su enlace de perfil o <code>@usuario</code> para analizar su cuenta y guardar su propio historial.
+            </p>
+          </div>
+          <a id="profileExternalLink" class="btn btn-secondary" href="https://www.instagram.com/aalvaromariin_/" target="_blank" rel="noopener noreferrer">
+            Abrir perfil ↗
+          </a>
+        </div>
+
+        <form id="profileForm" class="profile-form">
+          <div class="input-group">
+            <label for="profileInput">Enlace o nombre de usuario de Instagram</label>
+            <div class="input-row">
+              <input
+                type="text"
+                id="profileInput"
+                value="https://www.instagram.com/aalvaromariin_/"
+                placeholder="https://www.instagram.com/tu_usuario/ o @tu_usuario"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="submit" class="btn btn-primary">Usar este perfil</button>
+              <button type="button" id="resetDefaultBtn" class="btn btn-ghost">
+                Principal (@aalvaromariin_)
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <div class="detected-bar" id="detectedBar">
+          <div>
+            <span class="label">Usuario activo:</span>
+            <strong id="detectedUsername">@aalvaromariin_</strong>
+          </div>
+          <div>
+            <span class="label">Enlace:</span>
+            <a id="detectedUrl" href="https://www.instagram.com/aalvaromariin_/" target="_blank" rel="noopener noreferrer">
+              https://www.instagram.com/aalvaromariin_/
+            </a>
+          </div>
+          <span class="status-pill status-ready" id="analysisStatusPill">Listo para analizar</span>
+        </div>
+
+        <div id="savedProfilesSection" class="saved-profiles hidden">
+          <span class="saved-label">Perfiles con historial guardado en este navegador:</span>
+          <div id="savedProfilesList" class="saved-chips"></div>
+        </div>
+      </section>
+
+      <!-- 2. Carga de datos reales -->
+      <section class="card upload-card">
+        <div class="card-header">
+          <div>
+            <h2>2. Sube la exportación oficial de Instagram</h2>
+            <p class="muted">
+              Por seguridad y privacidad de Instagram, ninguna web externa puede leer listas privadas o completas solo con la URL.
+              Sube el <strong>ZIP oficial de exportación</strong> (o archivos <code>followers_*.json</code> / <code>following.json</code> / <code>.html</code>).
+              Cada vez que subas una exportación nueva para el mismo perfil, la web detectará automáticamente <strong>quién te ha dejado de seguir</strong> desde el análisis anterior.
+            </p>
+          </div>
+        </div>
+
+        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Subir archivo ZIP oficial de Instagram">
+          <input type="file" id="fileInput" accept=".zip,.json,.html,.htm" multiple hidden />
+          <div class="drop-icon">📦</div>
+          <h3>Arrastra aquí el ZIP oficial de Instagram de <span id="dropTargetUser">@aalvaromariin_</span></h3>
+          <p class="muted">o haz clic para seleccionar <code>.zip</code>, <code>.json</code> o <code>.html</code> — Todo se procesa en tu dispositivo</p>
+          <button type="button" id="selectFileBtn" class="btn btn-primary">Seleccionar archivo</button>
+        </div>
+
+        <div id="uploadFeedback" class="feedback hidden" role="status"></div>
+
+        <details class="help-details">
+          <summary>¿Cómo consigue cualquier persona su archivo ZIP oficial en 1 minuto?</summary>
+          <ol>
+            <li>En Instagram, entra en <strong>Configuración y privacidad → Centro de cuentas → Tu información y tus permisos → Descargar tu información</strong>.</li>
+            <li>Pulsa <strong>Descargar o transferir información</strong> y elige la cuenta que quieres analizar.</li>
+            <li>Marca <strong>Parte de tu información</strong> y selecciona únicamente <strong>Seguidores y seguidos</strong>.</li>
+            <li>En <strong>Formato</strong> elige <strong>JSON</strong> (también funciona con HTML) y en intervalo elige <strong>Desde el principio</strong>.</li>
+            <li>Descarga el archivo <code>.zip</code> cuando esté listo y suéltalo arriba.</li>
+          </ol>
+        </details>
+      </section>
+
+      <!-- 3. Resultados y detección de bajas -->
+      <section class="card results-card" id="resultsSection">
+        <div class="results-header">
+          <div>
+            <h2>3. Resultados para <span id="resultsProfileTitle">@aalvaromariin_</span></h2>
+            <p class="muted" id="resultsSubtitle">Esperando exportación oficial para analizar...</p>
+          </div>
+          <div class="results-actions">
+            <button type="button" id="exportCsvBtn" class="btn btn-secondary" disabled>Exportar CSV</button>
+            <button type="button" id="clearHistoryBtn" class="btn btn-ghost" disabled>Borrar historial del perfil</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Seguidores</span>
+            <strong class="stat-value" id="followersCount">—</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Seguidos</span>
+            <strong class="stat-value" id="followingCount">—</strong>
+          </div>
+          <div class="stat-box stat-highlight">
+            <span class="stat-label">No te siguen de vuelta</span>
+            <strong class="stat-value" id="notFollowingBackCount">—</strong>
+          </div>
+          <div class="stat-box stat-unfollowed">
+            <span class="stat-label">Te dejaron de seguir</span>
+            <strong class="stat-value" id="unfollowedCount">—</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Nuevos seguidores</span>
+            <strong class="stat-value" id="newFollowersCount">—</strong>
+          </div>
+        </div>
+
+        <div id="historyBanner" class="history-banner hidden"></div>
+
+        <div class="toolbar">
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab active" data-tab="notFollowingBack" role="tab" aria-selected="true">
+              No te siguen (<span id="tabCountNotFollowingBack">0</span>)
+            </button>
+            <button type="button" class="tab" data-tab="unfollowed" role="tab" aria-selected="false">
+              Te dejaron de seguir (<span id="tabCountUnfollowed">0</span>)
+            </button>
+            <button type="button" class="tab" data-tab="newFollowers" role="tab" aria-selected="false">
+              Nuevos seguidores (<span id="tabCountNewFollowers">0</span>)
+            </button>
+            <button type="button" class="tab" data-tab="mutuals" role="tab" aria-selected="false">
+              Mutuos (<span id="tabCountMutuals">0</span>)
+            </button>
+            <button type="button" class="tab" data-tab="fans" role="tab" aria-selected="false">
+              Te siguen y no sigues (<span id="tabCountFans">0</span>)
+            </button>
+          </div>
+
+          <div class="search-box">
+            <input type="search" id="searchInput" placeholder="Buscar @usuario..." disabled />
+          </div>
+        </div>
+
+        <div id="emptyState" class="empty-state">
+          <p><strong>Sin datos cargados para este perfil.</strong></p>
+          <p class="muted">No se usan datos ficticios. Sube el ZIP oficial de Instagram de <strong id="emptyUserLabel">@aalvaromariin_</strong> para ver la comparación real. Al subir una segunda exportación en el futuro, verás quién te ha dejado de seguir.</p>
+        </div>
+
+        <div id="resultsList" class="results-list hidden"></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
