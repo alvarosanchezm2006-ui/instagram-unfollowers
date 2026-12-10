@@ -4,7 +4,7 @@ Aplicación web 100% estática y privada para analizar seguidores y seguidos de 
 
 ## Características
 
-- **Perfil principal configurable:** preparado por defecto para `@aalvaromariin_` (`https://www.instagram.com/aalvaromariin_/`), con soporte para que cualquier persona introduzca su enlace o `@usuario`.
+- **Para cualquier perfil de Instagram:** introduce cualquier enlace de perfil o `@usuario` para preparar el análisis.
 - **Detección de unfollowers entre análisis:** guarda el historial de cada perfil localmente en `localStorage` para detectar quién te dejó de seguir y qué seguidores nuevos tienes desde la última exportación.
 - **Compatible con la exportación oficial de Meta/Instagram:** procesa archivos `.zip`, `.json` (`followers_*.json`, `following.json`) y `.html` directamente en el navegador sin enviar datos a ningún servidor.
 - **Enlaces directos y exportación CSV:** acceso directo a cada perfil detectado (`https://www.instagram.com/<usuario>/`), buscador y descarga en CSV.

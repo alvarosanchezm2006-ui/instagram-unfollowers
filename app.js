@@ -1,5 +1,3 @@
-const DEFAULT_USERNAME = "aalvaromariin_";
-const DEFAULT_PROFILE_URL = `https://www.instagram.com/${DEFAULT_USERNAME}/`;
 const STORAGE_KEY = "ig_analyzer_snapshots_v1";
 
 const RESERVED_PATHS = new Set([
@@ -19,8 +17,8 @@ const RESERVED_PATHS = new Set([
 ]);
 
 const state = {
-  username: DEFAULT_USERNAME,
-  profileUrl: DEFAULT_PROFILE_URL,
+  username: "",
+  profileUrl: "",
   followers: new Map(), // key: lowercase username -> { username, url, timestamp }
   following: new Map(),
   notFollowingBack: [],
@@ -289,10 +287,7 @@ function computeComparison(prevFollowersMap = null) {
   state.newFollowers = newFollowers.sort(byUsername);
 }
 
-function loadProfileFromHistory(username) {
-  const store = loadStore();
-  const record = store[username.toLowerCase()];
-
+function clearActiveResults() {
   state.followers.clear();
   state.following.clear();
   state.notFollowingBack = [];
@@ -302,6 +297,19 @@ function loadProfileFromHistory(username) {
   state.fans = [];
   state.previousSnapshotDate = null;
   state.currentSnapshotDate = null;
+}
+
+function loadProfileFromHistory(username) {
+  clearActiveResults();
+
+  if (!username) {
+    setStatusPill("Esperando perfil", "ready");
+    renderResults();
+    return;
+  }
+
+  const store = loadStore();
+  const record = store[username.toLowerCase()];
 
   if (!record || !record.latest) {
     setStatusPill("Listo para analizar", "ready");
@@ -321,8 +329,9 @@ function loadProfileFromHistory(username) {
 }
 
 function saveProfileSnapshot(followersMap, followingMap) {
+  const effectiveUsername = state.username || "perfil_actual";
   const store = loadStore();
-  const key = state.username.toLowerCase();
+  const key = effectiveUsername.toLowerCase();
   const existing = store[key];
 
   const newSnapshot = {
@@ -332,7 +341,7 @@ function saveProfileSnapshot(followersMap, followingMap) {
   };
 
   store[key] = {
-    username: state.username,
+    username: effectiveUsername,
     previous: existing?.latest ?? null,
     latest: newSnapshot,
   };
@@ -361,7 +370,7 @@ function renderSavedProfilesChips() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "profile-chip";
-    if (entry.username.toLowerCase() === state.username.toLowerCase()) {
+    if (state.username && entry.username.toLowerCase() === state.username.toLowerCase()) {
       btn.classList.add("active");
     }
     const count = entry.latest?.followers?.length ?? 0;
@@ -380,21 +389,34 @@ function renderSavedProfilesChips() {
 }
 
 function updateProfileUI(profile, loadSaved = true) {
-  state.username = profile.username;
-  state.profileUrl = profile.profileUrl;
-
-  badgeUsername.textContent = `@${profile.username}`;
-  detectedUsername.textContent = `@${profile.username}`;
-  detectedUrl.textContent = profile.profileUrl;
-  detectedUrl.href = profile.profileUrl;
-  profileExternalLink.href = profile.profileUrl;
-  dropTargetUser.textContent = `@${profile.username}`;
-  resultsProfileTitle.textContent = `@${profile.username}`;
-  emptyUserLabel.textContent = `@${profile.username}`;
-  document.title = `Instagram Unfollowers — @${profile.username}`;
+  if (!profile) {
+    state.username = "";
+    state.profileUrl = "";
+    badgeUsername.textContent = "Sin perfil";
+    detectedUsername.textContent = "Ninguno";
+    detectedUrl.textContent = "Introduce un enlace o @usuario arriba";
+    detectedUrl.href = "https://www.instagram.com/";
+    profileExternalLink.href = "https://www.instagram.com/";
+    dropTargetUser.textContent = "";
+    resultsProfileTitle.textContent = "";
+    emptyUserLabel.textContent = "";
+    document.title = "Instagram Unfollowers Analyzer";
+  } else {
+    state.username = profile.username;
+    state.profileUrl = profile.profileUrl;
+    badgeUsername.textContent = `@${profile.username}`;
+    detectedUsername.textContent = `@${profile.username}`;
+    detectedUrl.textContent = profile.profileUrl;
+    detectedUrl.href = profile.profileUrl;
+    profileExternalLink.href = profile.profileUrl;
+    dropTargetUser.textContent = `de @${profile.username}`;
+    resultsProfileTitle.textContent = `para @${profile.username}`;
+    emptyUserLabel.textContent = `@${profile.username}`;
+    document.title = `Instagram Unfollowers — @${profile.username}`;
+  }
 
   if (loadSaved) {
-    loadProfileFromHistory(profile.username);
+    loadProfileFromHistory(state.username);
   }
   renderSavedProfilesChips();
 }
@@ -405,7 +427,8 @@ async function processUploadedFiles(fileList) {
 
   hideFeedback();
   setStatusPill("Procesando archivos...", "ready");
-  showFeedback(`Analizando exportación oficial para @${state.username}...`, "info");
+  const label = state.username ? `@${state.username}` : "tu cuenta";
+  showFeedback(`Analizando exportación oficial para ${label}...`, "info");
 
   const nextFollowers = new Map();
   const nextFollowing = new Map();
@@ -475,7 +498,7 @@ async function processUploadedFiles(fileList) {
       ? ` | ${state.unfollowed.length} te dejaron de seguir desde el análisis anterior.`
       : " | Primer snapshot guardado: la próxima vez que subas una exportación verás quién te dejó de seguir.";
     showFeedback(
-      `Listo para @${state.username}: ${state.followers.size} seguidores, ${state.following.size} seguidos, ${state.notFollowingBack.length} no te siguen de vuelta${unfollowedMsg}`,
+      `Listo para ${label}: ${state.followers.size} seguidores, ${state.following.size} seguidos, ${state.notFollowingBack.length} no te siguen de vuelta${unfollowedMsg}`,
       "success"
     );
   } catch (err) {
@@ -502,6 +525,7 @@ function formatDateTime(iso) {
 function renderResults() {
   const hasData = state.followers.size > 0 || state.following.size > 0;
   const hasPrevious = Boolean(state.previousSnapshotDate);
+  const label = state.username ? `@${state.username}` : "tu cuenta";
 
   followersCount.textContent = hasData ? state.followers.size.toLocaleString("es-ES") : "—";
   followingCount.textContent = hasData ? state.following.size.toLocaleString("es-ES") : "—";
@@ -524,17 +548,19 @@ function renderResults() {
     emptyState.classList.remove("hidden");
     resultsList.classList.add("hidden");
     resultsList.innerHTML = "";
-    resultsSubtitle.textContent = `Esperando exportación oficial de @${state.username}...`;
+    resultsSubtitle.textContent = state.username
+      ? `Esperando exportación oficial de @${state.username}...`
+      : "Introduce tu perfil y sube tu exportación oficial para analizar...";
     return;
   }
 
-  resultsSubtitle.textContent = `Último análisis de @${state.username}: ${formatDateTime(state.currentSnapshotDate)}`;
+  resultsSubtitle.textContent = `Último análisis de ${label}: ${formatDateTime(state.currentSnapshotDate)}`;
 
   historyBanner.classList.remove("hidden");
   if (hasPrevious) {
     historyBanner.textContent = `Comparando tu análisis actual (${formatDateTime(state.currentSnapshotDate)}) contra el anterior (${formatDateTime(state.previousSnapshotDate)}): ${state.unfollowed.length} cuenta(s) te dejaron de seguir y ${state.newFollowers.length} nueva(s) te siguen.`;
   } else {
-    historyBanner.textContent = `Primer registro guardado para @${state.username} (${formatDateTime(state.currentSnapshotDate)}). Para ver quién te deja de seguir con el tiempo, vuelve a subir una nueva exportación oficial más adelante.`;
+    historyBanner.textContent = `Primer registro guardado para ${label} (${formatDateTime(state.currentSnapshotDate)}). Para ver quién te deja de seguir con el tiempo, vuelve a subir una nueva exportación oficial más adelante.`;
   }
 
   emptyState.classList.add("hidden");
@@ -604,7 +630,7 @@ function exportActiveListToCsv() {
 
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${state.username}_${state.activeTab}.csv`;
+  a.download = `${state.username || "instagram"}_${state.activeTab}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -625,15 +651,21 @@ profileForm.addEventListener("submit", (e) => {
 });
 
 profileInput.addEventListener("input", () => {
-  const parsed = parseInstagramProfile(profileInput.value);
+  const val = profileInput.value.trim();
+  if (!val) {
+    updateProfileUI(null, true);
+    hideFeedback();
+    return;
+  }
+  const parsed = parseInstagramProfile(val);
   if (parsed) {
     updateProfileUI(parsed, true);
   }
 });
 
 resetDefaultBtn.addEventListener("click", () => {
-  profileInput.value = DEFAULT_PROFILE_URL;
-  updateProfileUI({ username: DEFAULT_USERNAME, profileUrl: DEFAULT_PROFILE_URL }, true);
+  profileInput.value = "";
+  updateProfileUI(null, true);
   hideFeedback();
 });
 
@@ -696,7 +728,8 @@ exportCsvBtn.addEventListener("click", exportActiveListToCsv);
 
 clearHistoryBtn.addEventListener("click", () => {
   const store = loadStore();
-  delete store[state.username.toLowerCase()];
+  const key = (state.username || "perfil_actual").toLowerCase();
+  delete store[key];
   saveStore(store);
   state.searchQuery = "";
   searchInput.value = "";
@@ -705,5 +738,5 @@ clearHistoryBtn.addEventListener("click", () => {
   renderSavedProfilesChips();
 });
 
-// Initialize default profile on load
-updateProfileUI({ username: DEFAULT_USERNAME, profileUrl: DEFAULT_PROFILE_URL }, true);
+// Initialize neutral state on load (no prefilled personal username)
+updateProfileUI(null, true);

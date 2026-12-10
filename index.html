@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Instagram Unfollowers & Analyzer — @aalvaromariin_</title>
+  <title>Instagram Unfollowers Analyzer</title>
   <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
   <script src="app.js" defer></script>
@@ -20,7 +20,7 @@
       </div>
       <div class="profile-badge" id="activeProfileBadge">
         <span class="dot"></span>
-        <span id="badgeUsername">@aalvaromariin_</span>
+        <span id="badgeUsername">Sin perfil</span>
       </div>
     </header>
 
@@ -29,12 +29,12 @@
       <section class="card profile-card">
         <div class="card-header">
           <div>
-            <h2>1. Introduce tu Instagram (o el de cualquier persona)</h2>
+            <h2>1. Introduce tu Instagram</h2>
             <p class="muted">
-              Cuenta principal configurada: <strong>@aalvaromariin_</strong>. Cualquier persona puede pegar su enlace de perfil o <code>@usuario</code> para analizar su cuenta y guardar su propio historial.
+              Pega el enlace de tu perfil de Instagram o escribe tu <code>@usuario</code> para preparar el análisis y guardar tu historial localmente.
             </p>
           </div>
-          <a id="profileExternalLink" class="btn btn-secondary" href="https://www.instagram.com/aalvaromariin_/" target="_blank" rel="noopener noreferrer">
+          <a id="profileExternalLink" class="btn btn-secondary disabled-link" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">
             Abrir perfil ↗
           </a>
         </div>
@@ -46,14 +46,14 @@
               <input
                 type="text"
                 id="profileInput"
-                value="https://www.instagram.com/aalvaromariin_/"
+                value=""
                 placeholder="https://www.instagram.com/tu_usuario/ o @tu_usuario"
                 autocomplete="off"
                 spellcheck="false"
               />
               <button type="submit" class="btn btn-primary">Usar este perfil</button>
               <button type="button" id="resetDefaultBtn" class="btn btn-ghost">
-                Principal (@aalvaromariin_)
+                Limpiar
               </button>
             </div>
           </div>
@@ -62,15 +62,15 @@
         <div class="detected-bar" id="detectedBar">
           <div>
             <span class="label">Usuario activo:</span>
-            <strong id="detectedUsername">@aalvaromariin_</strong>
+            <strong id="detectedUsername">Ninguno</strong>
           </div>
           <div>
             <span class="label">Enlace:</span>
-            <a id="detectedUrl" href="https://www.instagram.com/aalvaromariin_/" target="_blank" rel="noopener noreferrer">
-              https://www.instagram.com/aalvaromariin_/
+            <a id="detectedUrl" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">
+              Introduce un enlace o @usuario arriba
             </a>
           </div>
-          <span class="status-pill status-ready" id="analysisStatusPill">Listo para analizar</span>
+          <span class="status-pill status-ready" id="analysisStatusPill">Esperando perfil</span>
         </div>
 
         <div id="savedProfilesSection" class="saved-profiles hidden">
@@ -95,7 +95,7 @@
         <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Subir archivo ZIP oficial de Instagram">
           <input type="file" id="fileInput" accept=".zip,.json,.html,.htm" multiple hidden />
           <div class="drop-icon">📦</div>
-          <h3>Arrastra aquí el ZIP oficial de Instagram de <span id="dropTargetUser">@aalvaromariin_</span></h3>
+          <h3>Arrastra aquí tu ZIP oficial de Instagram <span id="dropTargetUser"></span></h3>
           <p class="muted">o haz clic para seleccionar <code>.zip</code>, <code>.json</code> o <code>.html</code> — Todo se procesa en tu dispositivo</p>
           <button type="button" id="selectFileBtn" class="btn btn-primary">Seleccionar archivo</button>
         </div>
@@ -118,8 +118,8 @@
       <section class="card results-card" id="resultsSection">
         <div class="results-header">
           <div>
-            <h2>3. Resultados para <span id="resultsProfileTitle">@aalvaromariin_</span></h2>
-            <p class="muted" id="resultsSubtitle">Esperando exportación oficial para analizar...</p>
+            <h2>3. Resultados <span id="resultsProfileTitle"></span></h2>
+            <p class="muted" id="resultsSubtitle">Introduce tu perfil y sube tu exportación oficial para analizar...</p>
           </div>
           <div class="results-actions">
             <button type="button" id="exportCsvBtn" class="btn btn-secondary" disabled>Exportar CSV</button>
@@ -177,8 +177,8 @@
         </div>
 
         <div id="emptyState" class="empty-state">
-          <p><strong>Sin datos cargados para este perfil.</strong></p>
-          <p class="muted">No se usan datos ficticios. Sube el ZIP oficial de Instagram de <strong id="emptyUserLabel">@aalvaromariin_</strong> para ver la comparación real. Al subir una segunda exportación en el futuro, verás quién te ha dejado de seguir.</p>
+          <p><strong>Sin datos cargados.</strong></p>
+          <p class="muted">No se usan datos ficticios. Introduce tu perfil <strong id="emptyUserLabel"></strong> y sube tu ZIP oficial de Instagram para ver la comparación real.</p>
         </div>
 
         <div id="resultsList" class="results-list hidden"></div>
